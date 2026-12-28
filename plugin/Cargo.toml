@@ -8,10 +8,10 @@ crate-type = ["cdylib"]
 
 [dependencies]
 ciborium = { version = "0.2", default-features = false }
-datamatrix = "0.3"
-qrcode = { version = "0.14", default-features = false }
+datamatrix = "0.4"
+qrcode = { version = "0.15", default-features = false }
 serde = { version = "1.0", default-features = false, features = ["derive"] }
-wasm-minimal-protocol = "0.1"
+wasm-minimal-protocol = "0.2"
 
 [profile.release]
 lto = true

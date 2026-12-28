@@ -1,5 +1,8 @@
 use crate::{Bitmap, Error};
-use datamatrix::{DataMatrixBuilder, SymbolList, data::DataEncodingError};
+use datamatrix::{
+    DataMatrixBuilder, SymbolList,
+    data::{DataEncodingError, Segment},
+};
 use serde::Deserialize;
 
 #[derive(Debug, Default, Deserialize)]
@@ -87,6 +90,11 @@ impl From<Symbol> for SymbolList {
 
 impl Options {
     pub fn encode(&self, data: &[u8], is_utf8: bool) -> Result<Bitmap, Error> {
+        let mut segments = Vec::with_capacity(2);
+        if is_utf8 {
+            segments.push(Segment::Eci(ECI_UTF8));
+        }
+        segments.push(Segment::Data(data));
         let datamatrix = DataMatrixBuilder::new()
             .with_encodation_types(
                 self.encodation_type
@@ -95,7 +103,7 @@ impl Options {
                     }),
             )
             .with_symbol_list(self.symbols)
-            .encode_eci(data, is_utf8.then_some(ECI_UTF8))?;
+            .encode_segments(&segments)?;
         Ok(datamatrix.bitmap())
     }
 }
@@ -104,10 +112,6 @@ const ECI_UTF8: u32 = 26;
 
 impl From<DataEncodingError> for Error {
     fn from(value: DataEncodingError) -> Self {
-        let value = match value {
-            DataEncodingError::TooMuchOrIllegalData => "too much or illegal data",
-            DataEncodingError::SymbolListEmpty => "symbol list empty",
-        };
         Self(value.to_string())
     }
 }
@@ -119,5 +123,10 @@ mod tests {
     #[test]
     fn test_encode_0() {
         assert!(Options::default().encode(b"0", false).is_ok());
+    }
+
+    #[test]
+    fn test_encode_utf8() {
+        assert!(Options::default().encode("é".as_bytes(), true).is_ok());
     }
 }
