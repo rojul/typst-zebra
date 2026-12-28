@@ -8,7 +8,7 @@ It supports:
 ![Examples of Data Matrix and QR codes this package can generate.](examples/readme-header.svg)
 
 ```typ
-#import "@preview/zebra:0.1.0": datamatrix, qrcode
+#import "@preview/zebra:0.2.0": datamatrix, qrcode
 
 #datamatrix("Data Matrix")
 #qrcode("QR code")
