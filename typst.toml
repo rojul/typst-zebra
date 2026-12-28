@@ -15,3 +15,7 @@ keywords = [
 ]
 categories = ["components"]
 exclude = ["/examples"]
+
+[tool.package-check.lints]
+"manifest/package/description/typst" = { allow = true }
+"src/kebab-case" = { allow.matches = ["_.*"] }

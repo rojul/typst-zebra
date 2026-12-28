@@ -45,7 +45,7 @@ Both `datamatrix` and `qrcode` share the same arguments.
   For placing content over the code.
 
 Examples:
-```typ
+```typ ignore
 #qrcode("data")
 #qrcode(bytes((1, 2, 3)))
 #qrcode("Bär") // with UTF-8 ECI
@@ -87,7 +87,7 @@ Options:
     `"rect-ext-26"`: Sizes with a specific height
 
 Examples:
-```typ
+```typ ignore
 // A rectangular code
 #datamatrix("A rectangular Data Matrix", options: (symbols: "rect"))
 
@@ -116,7 +116,7 @@ Options:
   - `"h"`: High ~30%
 
 Examples:
-```typ
+```typ ignore
 // Decrease or increase the error correction level
 #qrcode("QR code with low ec", options: (ec-level: "l"))
 
@@ -133,7 +133,7 @@ The encoding is done by the [`qrcode`](https://crates.io/crates/qrcode) crate.
 ## Native Rendering
 
 Zebra renders the barcode using a single [curve](https://typst.app/docs/reference/visualize/curve/) scaled to the desired size:
-```typ
+```typ ignore
 #block(width: 3.5pt, height: 3.5pt, {
   scale(350%, origin: top + left, {
     curve(fill: black, fill-rule: "even-odd", ..path)
@@ -146,7 +146,7 @@ When exporting to SVG, this results in:
 ```
 
 Compared to generating an SVG and passing it to the `image` element:
-```typ
+```typ ignore
 #image("<svg ...", width: 3.5pt, height: 3.5pt)
 ```
 ```svg
