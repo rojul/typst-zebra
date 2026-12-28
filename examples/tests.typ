@@ -130,11 +130,14 @@
 )
 
 #case(
-  name: "clear: centred | centred | corner | '+' rects",
+  name: "clear: centered | corner | '+' rects",
   datamatrix("0", clear: (width: 4, height: 4)),
-  qrcode("0", options: (ec-level: "h"), clear: (width: 5, height: 5)),
+  qrcode("0", clear: (width: 5, height: 5)),
+  qrcode("0", clear: (width: 1, height: 1, x: 0, y: 0)),
+  qrcode("0", clear: (width: 5, height: 5, x: 0, y: 0)),
+  qrcode("0", quiet-zone: true, clear: (width: 5, height: 5, x: 0, y: 0)),
   qrcode("0", quiet-zone: true, clear: (width: 99, height: 99, x: 15, y: 15)),
-  qrcode("0", options: (ec-level: "h"), clear: (
+  qrcode("0", clear: (
     (width: 1, height: 21),
     (width: 21, height: 1),
     (width: 3, height: 3),

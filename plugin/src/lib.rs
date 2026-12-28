@@ -22,14 +22,14 @@ pub fn encode(
         b"str" => !data.is_ascii(),
         _ => return Err("invalid data_type".to_string()),
     };
-    let bitmap = match barcode {
+    let mut bitmap = match barcode {
         // aztec
         b"datamatrix" => cbor_read::<datamatrix::Options>(options)?.encode(data, is_utf8),
         // pdf417
         b"qrcode" => cbor_read::<qrcode::Options>(options)?.encode(data, is_utf8),
         _ => return Err("invalid barcode".to_string()),
     }?;
-    let bitmap = clear_rects(&bitmap, &cbor_read::<Vec<Rect>>(clear)?)?;
+    clear_rects(&mut bitmap, &cbor_read::<Vec<Rect>>(clear)?);
     Ok(bitmap_to_path(&bitmap))
 }
 
@@ -43,9 +43,9 @@ struct Rect {
 }
 
 /// Makes the modules inside any of the rectangles light
-fn clear_rects(bitmap: &Bitmap, rects: &[Rect]) -> Result<Bitmap, String> {
+fn clear_rects(bitmap: &mut Bitmap, rects: &[Rect]) {
     let (width, height) = (bitmap.width() as i64, bitmap.height() as i64);
-    // a missing `x` or `y` centres the rectangle, rounding towards the top left
+    // a missing `x` or `y` centers the rectangle, rounding towards the top left
     let rects: Vec<_> = rects
         .iter()
         .map(|rect| {
@@ -59,15 +59,11 @@ fn clear_rects(bitmap: &Bitmap, rects: &[Rect]) -> Result<Bitmap, String> {
             .iter()
             .any(|(xs, ys)| xs.contains(&x) && ys.contains(&y))
     };
-    // `Bitmap::path` assumes the outline starts at a dark top left module
-    if cleared(0, 0) {
-        return Err("clear must not include the top left module".to_string());
-    }
     let bits = bitmap.bits().iter().enumerate().map(|(i, &bit)| {
         let (x, y) = (i as i64 % width, i as i64 / width);
         bit && !cleared(x, y)
     });
-    Ok(Bitmap::new(bits, bitmap.width()))
+    *bitmap = Bitmap::new(bits, bitmap.width());
 }
 
 fn cbor_read<T: DeserializeOwned>(options: &[u8]) -> Result<T, String> {
@@ -78,10 +74,29 @@ fn cbor_read<T: DeserializeOwned>(options: &[u8]) -> Result<T, String> {
 }
 
 fn bitmap_to_path(bitmap: &Bitmap) -> Vec<u8> {
+    let path = if bitmap.bits().first() == Some(&false) {
+        let mut bits = bitmap.bits().to_vec();
+        bits[0] = true;
+        let mut path = Bitmap::new(bits, bitmap.width()).path();
+        // Invert the top-left pixel using the even-odd fill rule
+        path.splice(
+            0..0,
+            [
+                PathSegment::Horizontal(1),
+                PathSegment::Vertical(1),
+                PathSegment::Horizontal(-1),
+                PathSegment::Close,
+            ],
+        );
+        path
+    } else {
+        bitmap.path()
+    };
+
     let mut bytes = Vec::new();
     bytes.push_i16(bitmap.width().try_into().unwrap());
     bytes.push_i16(bitmap.height().try_into().unwrap());
-    for part in bitmap.path() {
+    for part in path {
         match part {
             PathSegment::Move(dx, dy) => {
                 bytes.push(0);
@@ -146,17 +161,18 @@ mod tests {
     fn test_clear() {
         let bitmap = qrcode::Options::default().encode(b"0", false).unwrap();
         let clear = |x, y| {
+            let mut bitmap = Bitmap::new(bitmap.bits().to_vec(), bitmap.width());
             let rect = Rect {
                 width: 5,
                 height: 5,
                 x,
                 y,
             };
-            clear_rects(&bitmap, &[rect]).map(|b| b.bits().to_vec())
+            clear_rects(&mut bitmap, &[rect]);
+            bitmap.bits().to_vec()
         };
-        assert_ne!(clear(Some(8), Some(8)).unwrap(), bitmap.bits());
+        assert_ne!(clear(Some(8), Some(8)), bitmap.bits());
         assert_eq!(clear(None, None), clear(Some(8), Some(8)));
-        assert!(clear(Some(-1), Some(-1)).is_err());
     }
 
     #[test]
